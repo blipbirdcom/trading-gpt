@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -17,6 +18,15 @@ type Client struct {
 	HTTPClient *http.Client
 }
 
+// ReadCredentials pairs the dedicated search key with a fixed provider host.
+// Existing credentials always stay on the configured legacy or custom host.
+func ReadCredentials(baseURL, legacyKey, blipbirdKey string) (string, string) {
+	if key := strings.TrimSpace(blipbirdKey); key != "" {
+		return "https://api.blipbird.com", key
+	}
+	return baseURL, legacyKey
+}
+
 // NewClient creates a new Twitter API client with options
 func NewClient(baseURL, apiKey string, opts ...ClientOption) ITwitterClient {
 	c := &Client{
@@ -24,6 +34,9 @@ func NewClient(baseURL, apiKey string, opts ...ClientOption) ITwitterClient {
 		APIKey:  apiKey,
 		HTTPClient: &http.Client{
 			Timeout: 30 * time.Second, // default timeout
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 		},
 	}
 
@@ -87,6 +100,11 @@ func (c *Client) SearchTweets(ctx context.Context, req *SearchRequest) (*SearchR
 	if resp.StatusCode != http.StatusOK {
 		message := "unknown error"
 		switch resp.StatusCode {
+		case http.StatusGone:
+			message = "search endpoint discontinued"
+			if u.Hostname() == "api.twitterapi.io" {
+				message = "TwitterAPI.io discontinued search (410). Configure BLIPBIRD_API_KEY"
+			}
 		case http.StatusUnauthorized:
 			message = "unauthorized: invalid API key"
 		case http.StatusForbidden:

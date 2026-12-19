@@ -171,3 +171,28 @@ func TestSearchTweets_RateLimit(t *testing.T) {
 		t.Errorf("Expected message 'rate limit exceeded', got '%s'", httpErr.Message)
 	}
 }
+
+func TestReadCredentials(t *testing.T) {
+	const custom = "https://custom.example"
+	if host, key := ReadCredentials(custom, "old", " new "); host != "https://api.blipbird.com" || key != "new" {
+		t.Fatal("dedicated read key routed incorrectly")
+	}
+	if host, key := ReadCredentials(custom, "old", " "); host != custom || key != "old" {
+		t.Fatal("legacy configuration changed")
+	}
+}
+
+func TestSearchDoesNotForwardKeyOnRedirect(t *testing.T) {
+	dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("unexpected redirect to another host")
+	}))
+	defer dest.Close()
+	src := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, dest.URL, http.StatusFound)
+	}))
+	defer src.Close()
+	_, err := NewClient(src.URL, "key").SearchTweets(context.Background(), &SearchRequest{Query: "news"})
+	if e, ok := err.(*HTTPError); !ok || e.StatusCode != http.StatusFound {
+		t.Fatalf("expected redirect error, got %v", err)
+	}
+}

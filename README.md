@@ -1,6 +1,15 @@
 # Trading-GPT
 Trading-GPT is a trading bot based on [bbgo](https://github.com/c9s/bbgo) and [langchaingo](https://github.com/tmc/langchaingo).
 
+## X sentiment search
+
+TwitterAPI.io discontinued search (HTTP 410). If the existing `twitterapi`
+entity is enabled, set `BLIPBIRD_API_KEY` in `.env.local` and restart to use
+paid Blipbird search. This key takes precedence and always uses
+`https://api.blipbird.com`. Leave it unset to retain a custom `base_url`
+and its existing `TWITTER_API_KEY`. Search schedules and trading rules stay
+unchanged.
+
 ## Features
 
 - **Natural Language Strategy Writing** - Define trading strategies in plain language without coding

@@ -22,6 +22,7 @@ import (
 	"github.com/yubing744/trading-gpt/pkg/agents"
 	"github.com/yubing744/trading-gpt/pkg/agents/keeper"
 	"github.com/yubing744/trading-gpt/pkg/agents/trading"
+	twitterread "github.com/yubing744/trading-gpt/pkg/apis/twitterapi"
 	"github.com/yubing744/trading-gpt/pkg/config"
 	"github.com/yubing744/trading-gpt/pkg/env"
 	"github.com/yubing744/trading-gpt/pkg/env/coze"
@@ -243,11 +244,14 @@ func (s *Strategy) setupWorld(ctx context.Context) error {
 	if s.Env.TwitterAPI != nil && s.Env.TwitterAPI.Enabled {
 		log.Info("twitterapi_enabled")
 
-		twitterAPIKey := os.Getenv("TWITTER_API_KEY")
-		if twitterAPIKey == "" {
-			return errors.New("TWITTER_API_KEY not set in .env.local")
+		baseURL, key := twitterread.ReadCredentials(
+			s.Env.TwitterAPI.BaseURL, os.Getenv("TWITTER_API_KEY"), os.Getenv("BLIPBIRD_API_KEY"),
+		)
+		if key == "" {
+			return errors.New("set BLIPBIRD_API_KEY or TWITTER_API_KEY in .env.local")
 		}
-		s.Env.TwitterAPI.APIKey = twitterAPIKey
+		s.Env.TwitterAPI.BaseURL = baseURL
+		s.Env.TwitterAPI.APIKey = key
 
 		world.RegisterEntity(twitterapi.NewTwitterAPIEntity(s.Env.TwitterAPI))
 	}
